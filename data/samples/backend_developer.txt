@@ -1,0 +1,7 @@
+BACKEND SOFTWARE DEVELOPER
+Summary: Software developer with 5 years of experience building REST APIs and microservices in Python.
+Skills: Python, FastAPI, Django, SQL, PostgreSQL, Redis, Docker, Kubernetes, AWS, Git, Linux, CI/CD, unit testing, agile/scrum.
+Experience:
+- Backend Developer, fintech company (2021-2025): designed FastAPI microservices handling payments; wrote unit tests with pytest; deployed with Docker and Kubernetes on AWS through Jenkins CI/CD pipelines.
+- Junior Developer, software agency (2019-2021): built Django web applications, SQL data models and REST APIs; troubleshooting production incidents on Linux servers.
+Education: Bachelor of Science in Computer Science.

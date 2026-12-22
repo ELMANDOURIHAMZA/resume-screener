@@ -1,5 +1,0 @@
-fastapi
-uvicorn[standard]
-joblib
-scikit-learn
-numpy

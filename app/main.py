@@ -1,100 +1,106 @@
+"""FastAPI application factory: ``uvicorn app.main:app``."""
 
+from __future__ import annotations
 
+import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from prometheus_client import Counter, make_asgi_app
 
-from app.api.routes import router, get_ranker
+from app import __version__
+from app.api.routes import router
+from app.core.config import PROJECT_ROOT, Settings, get_settings
+from app.core.decorators import NotFittedError
+from app.core.logging import configure_logging
+from app.services.screening import ModelNotReadyError, ScreeningService
+
+logger = logging.getLogger(__name__)
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+
+REQUESTS = Counter(
+    "resume_screener_http_requests_total", "HTTP requests", labelnames=("method", "route", "status")
+)
 
 
-# ─── Lifespan: startup / shutdown ────────────────────────────────────────────
+def create_app(settings: Settings | None = None, service: ScreeningService | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup: warm up the ranker singleton
-    print("[Startup] Initializing Resume Ranker...")
-    get_ranker()
-    print("[Startup] Ready.")
-    yield
-    # Shutdown
-    print("[Shutdown] Cleaning up.")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if getattr(app.state, "service", None) is None:
+            app.state.service = await run_in_threadpool(ScreeningService.load, settings)
+        for warning in app.state.service.warnings:
+            logger.warning(warning)
+        yield
 
-
-# ─── App Factory ─────────────────────────────────────────────────────────────
-
-def create_app() -> FastAPI:
     app = FastAPI(
-        title="Resume Screening API",
+        title="Resume Screening Assistant",
+        version=__version__,
         description=(
-            "AI-powered resume screening and ranking service.\n\n"
-            "Uses **TF-IDF similarity**, **keyword overlap analysis**, "
-            "and **section coverage scoring** to rank candidates against job descriptions.\n\n"
-            "Supports single, batch, and file-upload workflows."
+            "Classe des CV par rapport à une offre d'emploi : BM25, TF-IDF, Sentence-BERT, compétences et "
+            "catégorie prédite, combinés avec des poids appris. Le score assiste une revue humaine."
         ),
-        version="1.0.0",
-        contact={"name": "Resume Screener", "email": "api@resume-screener.ai"},
-        license_info={"name": "MIT"},
         lifespan=lifespan,
-        docs_url="/docs",
-        redoc_url="/redoc",
     )
+    app.state.settings = settings
+    app.state.service = service
 
-    # ── CORS ──────────────────────────────────────────────────────────────────
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
+        allow_origins=settings.cors_origin_list,
+        allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
 
-    # ── Request Logging Middleware ────────────────────────────────────────────
     @app.middleware("http")
-    async def log_requests(request: Request, call_next):
-        req_id = str(uuid.uuid4())[:8]
-        t0 = time.perf_counter()
+    async def request_context(request: Request, call_next):
+        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        request.state.request_id = request_id
+        started = time.perf_counter()
         response = await call_next(request)
-        elapsed = round((time.perf_counter() - t0) * 1000, 1)
-        print(f"[{req_id}] {request.method} {request.url.path} → {response.status_code} ({elapsed}ms)")
-        response.headers["X-Request-ID"] = req_id
-        response.headers["X-Processing-Time-Ms"] = str(elapsed)
+        elapsed = (time.perf_counter() - started) * 1000
+        route = request.scope.get("route")
+        REQUESTS.labels(request.method, getattr(route, "path", "other"), response.status_code).inc()
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Process-Time-Ms"] = f"{elapsed:.1f}"
         return response
 
-    # ── Global Exception Handler ─────────────────────────────────────────────
-    @app.exception_handler(Exception)
-    async def global_error_handler(request: Request, exc: Exception):
+    def error(request: Request, status_code: int, kind: str, detail: str) -> JSONResponse:
         return JSONResponse(
-            status_code=500,
-            content={"error": "Internal Server Error", "detail": str(exc), "code": 500},
+            status_code=status_code,
+            content={
+                "error": kind,
+                "detail": detail,
+                "request_id": getattr(request.state, "request_id", None),
+            },
         )
 
-    # ── Routes ────────────────────────────────────────────────────────────────
+    @app.exception_handler(ModelNotReadyError)
+    async def not_ready(request: Request, exc: ModelNotReadyError) -> JSONResponse:
+        return error(request, 503, "model_not_ready", str(exc))
+
+    @app.exception_handler(NotFittedError)
+    async def not_fitted(request: Request, exc: NotFittedError) -> JSONResponse:
+        return error(request, 503, "model_not_ready", str(exc))
+
+    @app.exception_handler(Exception)
+    async def unexpected(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("unhandled error on %s", request.url.path)
+        return error(request, 500, "internal_error", "unexpected server error; see server logs")
+
     app.include_router(router, prefix="/api/v1")
-
-    from app.api.classifier_routes import router as clf_router
-    app.include_router(clf_router, prefix="/api/v1")
-
-    # Serve frontend static files (index.html + assets)
-    try:
-        from fastapi.staticfiles import StaticFiles
-        app.mount('/', StaticFiles(directory='frontend', html=True), name='frontend')
-    except Exception:
-        # If StaticFiles is unavailable, proceed without static mount
-        print('[Startup] StaticFiles not available; frontend not mounted.')
-
-    @app.get("/", tags=["Root"])
-    async def root():
-        return {
-            "service": "Resume Screening API",
-            "version": "1.0.0",
-            "docs": "/docs",
-            "health": "/api/v1/health",
-        }
-
+    app.mount("/metrics", make_asgi_app())
+    if Path(FRONTEND_DIR / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
     return app
 
 

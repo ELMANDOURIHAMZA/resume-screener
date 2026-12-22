@@ -1,0 +1,12 @@
+# Exact versions used to train the saved models. A pickled scikit-learn model must be loaded
+# with the same library versions, so the Docker image installs these (pip install -c constraints.txt).
+# Regenerate after retraining with other versions.
+scikit-learn==1.8.0
+imbalanced-learn==0.14.2
+lightgbm==4.7.0
+numpy==2.4.2
+scipy==1.17.1
+pandas==2.2.3
+joblib==1.5.3
+sentence-transformers==6.3.0
+transformers==5.27.1

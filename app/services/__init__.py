@@ -1,3 +1,1 @@
-"""Services package for resume-screener."""
-
-__all__ = ["ranker"]
+"""Application services: the boundary between the HTTP layer and the ML layer."""

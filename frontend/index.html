@@ -1,388 +1,222 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resume Screening Assistant</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .container {
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-            max-width: 900px;
-            width: 100%;
-            padding: 40px;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .header h1 {
-            color: #333;
-            font-size: 2.5em;
-            margin-bottom: 10px;
-        }
-
-        .header p {
-            color: #666;
-            font-size: 1.1em;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            color: #333;
-            font-weight: 600;
-            font-size: 1em;
-        }
-
-        textarea, input[type="number"] {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 5px;
-            font-size: 1em;
-            font-family: inherit;
-            transition: border-color 0.3s;
-        }
-
-        textarea:focus, input[type="number"]:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        textarea {
-            resize: vertical;
-            min-height: 150px;
-        }
-
-        input[type="number"] {
-            width: 150px;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
-        button {
-            padding: 12px 30px;
-            font-size: 1em;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-
-        .btn-submit {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            flex: 1;
-        }
-
-        .btn-submit:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-submit:active {
-            transform: translateY(0);
-        }
-
-        .btn-clear {
-            background: #f0f0f0;
-            color: #333;
-            padding: 12px 20px;
-        }
-
-        .btn-clear:hover {
-            background: #e0e0e0;
-        }
-
-        .loading {
-            display: none;
-            text-align: center;
-            margin: 20px 0;
-        }
-
-        .spinner {
-            border: 4px solid #f0f0f0;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .results {
-            display: none;
-            margin-top: 30px;
-        }
-
-        .results-title {
-            font-size: 1.5em;
-            color: #333;
-            margin-bottom: 20px;
-            font-weight: 600;
-        }
-
-        .result-item {
-            background: #f9f9f9;
-            border-left: 4px solid #667eea;
-            padding: 15px;
-            margin-bottom: 15px;
-            border-radius: 5px;
-            transition: all 0.3s;
-        }
-
-        .result-item:hover {
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .result-rank {
-            display: inline-block;
-            background: #667eea;
-            color: white;
-            padding: 5px 10px;
-            border-radius: 50%;
-            font-weight: 600;
-            margin-right: 10px;
-            width: 30px;
-            height: 30px;
-            text-align: center;
-            line-height: 20px;
-        }
-
-        .result-header {
-            display: flex;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .result-score {
-            margin-left: auto;
-            font-weight: 600;
-            color: #667eea;
-            font-size: 1.2em;
-        }
-
-        .result-details {
-            color: #666;
-            font-size: 0.95em;
-            line-height: 1.6;
-        }
-
-        .error {
-            background: #fee;
-            border-left: 4px solid #f00;
-            color: #c00;
-            padding: 15px;
-            border-radius: 5px;
-            margin-top: 20px;
-            display: none;
-        }
-
-        .success-message {
-            background: #efe;
-            border-left: 4px solid #0f0;
-            color: #060;
-            padding: 15px;
-            border-radius: 5px;
-            margin-top: 20px;
-            display: none;
-        }
-
-        .no-results {
-            text-align: center;
-            color: #999;
-            padding: 20px;
-            font-size: 1.1em;
-        }
-
-        @media (max-width: 600px) {
-            .container {
-                padding: 20px;
-            }
-
-            .header h1 {
-                font-size: 1.8em;
-            }
-
-            .button-group {
-                flex-direction: column;
-            }
-
-            input[type="number"] {
-                width: 100%;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Screening Assistant</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --ink: #1d2433; --muted: #5d6677; --line: #e3e6ec;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --ok: #1f7a4d; --ok-soft: #e4f4eb; --warn: #9a5b00; --warn-soft: #fdf1dc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 16px 28px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 19px; margin: 0; }
+  header .status { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 20px; display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  label { font-weight: 600; font-size: 13px; display: block; margin: 12px 0 6px; }
+  textarea, input[type=number] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; }
+  textarea { min-height: 170px; resize: vertical; }
+  .tabs { display: flex; gap: 6px; margin-top: 12px; }
+  .tabs button { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 7px; cursor: pointer; font: inherit; font-size: 13px; }
+  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .primary { width: 100%; margin-top: 16px; padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  .error { color: #b3261e; margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+  .result { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: var(--card); }
+  .result .top { display: flex; align-items: baseline; gap: 10px; }
+  .rank { font-weight: 700; color: var(--accent); min-width: 32px; }
+  .rid { font-weight: 600; word-break: break-all; }
+  .score { margin-left: auto; font-weight: 700; font-size: 18px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin: 8px 0; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--accent); }
+  .components { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; font-size: 12px; color: var(--muted); }
+  .chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .chip.missing { background: var(--warn-soft); color: var(--warn); }
+  .snippet { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin: 30px 0; }
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>🎯 Resume Screening Assistant</h1>
-            <p>Trouvez les meilleurs candidats en quelques secondes</p>
-        </div>
+<header>
+  <h1>Resume Screening Assistant</h1>
+  <div class="status" id="status"><span class="pill">connexion…</span></div>
+</header>
 
-        <form id="rankingForm">
-            <div class="form-group">
-                <label for="jobDescription">Description du poste :</label>
-                <textarea id="jobDescription" placeholder="Entrez la description de l'offre d'emploi..." required></textarea>
-            </div>
+<main>
+  <section class="card">
+    <form id="form">
+      <label for="jd">Offre d'emploi</label>
+      <textarea id="jd" required minlength="20" placeholder="Collez la description du poste (en anglais, comme le corpus)…"></textarea>
 
-            <div class="form-group">
-                <label for="topK">Nombre de candidats à afficher :</label>
-                <input type="number" id="topK" value="5" min="1" max="100">
-            </div>
+      <div class="tabs" role="tablist">
+        <button type="button" data-mode="corpus" class="active">Corpus</button>
+        <button type="button" data-mode="files">Fichiers</button>
+        <button type="button" data-mode="paste">Texte</button>
+      </div>
 
-            <div class="button-group">
-                <button type="submit" class="btn-submit">Classer les CV</button>
-                <button type="button" class="btn-clear" onclick="clearForm()">Réinitialiser</button>
-            </div>
-        </form>
+      <div data-panel="corpus">
+        <p class="hint" id="corpus-hint">Recherche dans les CV indexés du dataset Kaggle.</p>
+      </div>
+      <div data-panel="files" hidden>
+        <label for="files">CV (PDF, DOCX, TXT, HTML)</label>
+        <input id="files" type="file" multiple accept=".pdf,.docx,.txt,.md,.html,.htm">
+      </div>
+      <div data-panel="paste" hidden>
+        <label for="pasted">CV collés</label>
+        <textarea id="pasted" placeholder="Un CV par bloc, blocs séparés par une ligne contenant ---"></textarea>
+      </div>
 
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <p>Traitement en cours...</p>
-        </div>
+      <label for="topk">Nombre de résultats</label>
+      <input id="topk" type="number" min="1" max="100" value="10">
 
-        <div class="error" id="errorMessage"></div>
-        <div class="success-message" id="successMessage"></div>
+      <button class="primary" id="submit" type="submit">Classer les CV</button>
+      <div class="error" id="error"></div>
+    </form>
+  </section>
 
-        <div class="results" id="results">
-            <h2 class="results-title">Résultats du classement</h2>
-            <div id="resultsList"></div>
-        </div>
-    </div>
+  <section>
+    <div class="summary" id="summary"></div>
+    <div id="results"><div class="empty">Les candidats classés apparaîtront ici.</div></div>
+  </section>
+</main>
+<footer>Le score aide une revue humaine ; il ne décide pas d'une embauche. Coordonnées personnelles exclues du calcul.</footer>
 
-    <script>
-        document.getElementById('rankingForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
+<script>
+const API = "/api/v1";
+let mode = "corpus";
+const $ = (id) => document.getElementById(id);
 
-            const jobDescription = document.getElementById('jobDescription').value;
-            const topK = parseInt(document.getElementById('topK').value);
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => k === "class" ? node.className = v : node.setAttribute(k, v));
+  children.flat().forEach((c) => node.append(c instanceof Node ? c : document.createTextNode(String(c))));
+  return node;
+}
 
-            if (!jobDescription.trim()) {
-                showError('Veuillez entrer une description de poste.');
-                return;
-            }
+document.querySelectorAll(".tabs button").forEach((btn) => btn.addEventListener("click", () => {
+  mode = btn.dataset.mode;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b === btn));
+  document.querySelectorAll("[data-panel]").forEach((p) => p.hidden = p.dataset.panel !== mode);
+}));
 
-            showLoading(true);
-            hideError();
+async function loadStatus() {
+  const status = $("status");
+  try {
+    const [ready, model] = await Promise.all([
+      fetch(`${API}/ready`).then((r) => r.json()),
+      fetch(`${API}/model`).then((r) => r.json()),
+    ]);
+    status.replaceChildren();
+    const clf = model.classifier;
+    status.append(el("span", { class: `pill ${ready.ready ? "ok" : "warn"}` }, ready.ready ? "modèles chargés" : "mode dégradé"));
+    if (clf) status.append(el("span", { class: "pill" }, `${clf.model} · test acc. ${(clf.holdout.accuracy * 100).toFixed(1)} % · F1 macro ${clf.holdout.f1_macro.toFixed(3)}`));
+    if (ready.corpus_size) status.append(el("span", { class: "pill" }, `${ready.corpus_size} CV indexés`));
+    $("corpus-hint").textContent = ready.corpus_size
+      ? `Recherche dans les ${ready.corpus_size} CV indexés du dataset Kaggle.`
+      : "Aucun corpus indexé : utilisez Fichiers ou Texte (ou lancez python -m train).";
+  } catch {
+    status.replaceChildren(el("span", { class: "pill warn" }, "API injoignable"));
+  }
+}
 
-            try {
-                const response = await fetch('/api/v1/rank', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        job_description: jobDescription,
-                        top_k: topK
-                    })
-                });
+function pastedResumes() {
+  return $("pasted").value.split(/^\s*---\s*$/m).map((t) => t.trim()).filter((t) => t.length >= 20)
+    .map((text, i) => ({ id: `cv-${i + 1}`, text }));
+}
 
-                if (!response.ok) {
-                    throw new Error('Erreur lors du traitement. Veuillez réessayer.');
-                }
+async function submit(event) {
+  event.preventDefault();
+  $("error").textContent = "";
+  const jd = $("jd").value.trim();
+  const topK = Number($("topk").value) || 10;
+  let request;
+  if (mode === "files") {
+    const files = $("files").files;
+    if (!files.length) return ($("error").textContent = "Choisissez au moins un fichier.");
+    const form = new FormData();
+    form.append("job_description", jd);
+    form.append("top_k", topK);
+    [...files].forEach((f) => form.append("files", f));
+    request = fetch(`${API}/rank/files`, { method: "POST", body: form });
+  } else {
+    const resumes = mode === "paste" ? pastedResumes() : [];
+    if (mode === "paste" && !resumes.length) return ($("error").textContent = "Collez au moins un CV (20 caractères minimum).");
+    request = fetch(`${API}/rank`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_description: jd, resumes, top_k: topK }),
+    });
+  }
+  $("submit").disabled = true;
+  try {
+    const response = await request;
+    const data = await response.json();
+    if (!response.ok) throw new Error(formatError(data));
+    render(data);
+  } catch (err) {
+    $("error").textContent = err.message;
+  } finally {
+    $("submit").disabled = false;
+  }
+}
 
-                const data = await response.json();
-                displayResults(data);
-            } catch (error) {
-                showError(error.message || 'Une erreur s\'est produite.');
-            } finally {
-                showLoading(false);
-            }
-        });
+function formatError(data) {
+  if (Array.isArray(data.detail)) return data.detail.map((d) => `${d.loc.slice(1).join(".")} : ${d.msg}`).join("\n");
+  if (data.detail && typeof data.detail === "object") return data.detail.message || JSON.stringify(data.detail);
+  return data.detail || "Erreur inconnue";
+}
 
-        function displayResults(data) {
-            const resultsList = document.getElementById('resultsList');
-            const resultsDiv = document.getElementById('results');
+// Below this confidence the classifier is close to guessing (e.g. short offers): say so instead of a label.
+const MIN_CONFIDENCE = 0.3;
 
-            if (!data.results || data.results.length === 0) {
-                resultsList.innerHTML = '<div class="no-results">Aucun résultat trouvé.</div>';
-                resultsDiv.style.display = 'block';
-                return;
-            }
+function categoryLabel(label, confidence) {
+  return confidence >= MIN_CONFIDENCE ? `${label} (${(confidence * 100).toFixed(0)} %)` : "catégorie incertaine";
+}
 
-            resultsList.innerHTML = data.results.map((result, index) => `
-                <div class="result-item">
-                    <div class="result-header">
-                        <span class="result-rank">${index + 1}</span>
-                        <div style="flex: 1;">
-                            <strong>${result.resume_id || 'Candidat ' + (index + 1)}</strong>
-                        </div>
-                        <div class="result-score">${(result.score * 100).toFixed(2)}%</div>
-                    </div>
-                    <div class="result-details">
-                        <p><strong>Catégorie :</strong> ${result.category || 'Non classé'}</p>
-                        <p><strong>Pertinence :</strong> ${getRelevanceLabel(result.score)}</p>
-                        ${result.keywords_matched ? `<p><strong>Mots-clés matchés :</strong> ${result.keywords_matched.join(', ')}</p>` : ''}
-                    </div>
-                </div>
-            `).join('');
+function render(data) {
+  const summary = $("summary");
+  summary.replaceChildren(
+    el("span", {}, `${data.results.length} / ${data.n_candidates} candidats · ${data.elapsed_ms} ms`),
+    ...(data.offer_category ? [el("span", { class: "pill" }, `offre : ${categoryLabel(data.offer_category.label, data.offer_category.confidence)}`)] : []),
+    el("span", { class: "pill" }, "poids : " + Object.entries(data.weights).map(([k, v]) => `${k} ${v}`).join(" · ")),
+    ...data.warnings.map((w) => el("span", { class: "pill warn" }, w)),
+    ...data.rejected.map((r) => el("span", { class: "pill warn" }, `${r.filename} : ${r.reason}`)),
+  );
+  const box = $("results");
+  if (!data.results.length) return box.replaceChildren(el("div", { class: "empty" }, "Aucun résultat."));
+  box.replaceChildren(...data.results.map((r) => {
+    const bar = el("div", { class: "bar" }, el("span", { style: `width:${(r.score * 100).toFixed(1)}%` }));
+    const category = r.category
+      ? `dataset : ${r.category}`
+      : r.predicted_category ? categoryLabel(r.predicted_category, r.category_confidence) : "";
+    return el("article", { class: "result" },
+      el("div", { class: "top" },
+        el("span", { class: "rank" }, `#${r.rank}`),
+        el("span", { class: "rid" }, r.resume_id),
+        category ? el("span", { class: "pill" }, category) : "",
+        el("span", { class: "score" }, (r.score * 100).toFixed(1))),
+      bar,
+      el("div", { class: "components" }, Object.entries(r.components).map(([k, v]) => el("span", {}, `${k} : ${(v * 100).toFixed(0)}`))),
+      el("div", { class: "chips" },
+        r.matched_skills.map((s) => el("span", { class: "chip" }, s)),
+        r.missing_skills.slice(0, 8).map((s) => el("span", { class: "chip missing" }, s))),
+      r.snippet ? el("div", { class: "snippet" }, r.snippet + "…") : "");
+  }));
+}
 
-            resultsDiv.style.display = 'block';
-        }
-
-        function getRelevanceLabel(score) {
-            if (score >= 0.8) return '🟢 Très pertinent';
-            if (score >= 0.6) return '🟡 Pertinent';
-            if (score >= 0.4) return '🟠 Modérément pertinent';
-            return '🔴 Peu pertinent';
-        }
-
-        function showLoading(show) {
-            document.getElementById('loading').style.display = show ? 'block' : 'none';
-        }
-
-        function showError(message) {
-            const errorDiv = document.getElementById('errorMessage');
-            errorDiv.textContent = message;
-            errorDiv.style.display = 'block';
-        }
-
-        function hideError() {
-            document.getElementById('errorMessage').style.display = 'none';
-        }
-
-        function clearForm() {
-            document.getElementById('rankingForm').reset();
-            document.getElementById('results').style.display = 'none';
-            document.getElementById('topK').value = '5';
-            hideError();
-        }
-    </script>
+$("form").addEventListener("submit", submit);
+loadStatus();
+</script>
 </body>
 </html>

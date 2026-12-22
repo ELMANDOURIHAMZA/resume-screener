@@ -1,48 +1,36 @@
-FROM python:3.11-slim
+# syntax=docker/dockerfile:1
+# --- build stage: install dependencies into a virtualenv --------------------------
+FROM python:3.13-slim AS builder
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN python -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+WORKDIR /build
+# CPU-only PyTorch keeps the image ~2 GB smaller than the default CUDA build.
+RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
+COPY pyproject.toml README.md constraints.txt ./
+COPY app ./app
+RUN pip install -c constraints.txt ".[embeddings]" && pip uninstall -y resume-screener
+# Bake the Sentence-BERT weights into the image: the container then runs offline.
+ENV HF_HOME=/opt/hf
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
+# --- runtime stage --------------------------------------------------------------
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:$PATH \
+    HF_HOME=/opt/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system app && useradd --system --gid app --home /app app
 WORKDIR /app
-
-# Use a non-root user for safety
-RUN groupadd -r appuser && useradd -r -g appuser appuser
-
-# Install system deps for builds and healthchecks
-RUN apt-get update && apt-get install -y --no-install-recommends \
-	build-essential \
-	curl \
-	cmake \
-	libgomp1 \
-	libatlas-base-dev \
-	libopenblas-dev \
-	liblapack-dev \
-	gfortran \
- && rm -rf /var/lib/apt/lists/*
-
-# Copy requirements and install
-COPY requirements-base.txt requirements-ml.txt requirements.txt ./
-# Ensure pip/setuptools/wheel are up-to-date to prefer wheels when available
-RUN pip install --upgrade pip setuptools wheel
-# Install base requirements (must succeed)
-RUN pip install --no-cache-dir -r requirements-base.txt
-# Try to install ML requirements; don't fail the build if these fail (fallback supported at runtime)
-RUN set -o pipefail; pip install --no-cache-dir -r requirements-ml.txt 2>&1 | tee /tmp/ml_install.log || (echo "ML deps installation failed; continuing without ML packages" > /app/.ml_install_failed)
-RUN if [ -f /app/.ml_install_failed ]; then echo "ML deps missing: see /tmp/ml_install.log"; fi
-
-# Copy source and data
-COPY app/ ./app/
-COPY data/ ./data/
-COPY frontend/ ./frontend/
-COPY scripts/docker_entrypoint.sh /usr/local/bin/docker_entrypoint.sh
-RUN chmod +x /usr/local/bin/docker_entrypoint.sh
-
-# Ensure model directory exists
-RUN mkdir -p /app/data/models && chown -R appuser:appuser /app
-
-# Expose port
+COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /opt/hf /opt/hf
+COPY app ./app
+COPY frontend ./frontend
+# Trained artifacts: run `python -m train` before building (or mount data/models, see compose).
+COPY data/models ./data/models
+COPY data/job_offers.json ./data/job_offers.json
+RUN chown -R app:app /app
+USER app
 EXPOSE 8000
-
-# Switch to non-root user
-USER appuser
-
-# Use entrypoint to show ML-install hints then run server
-ENTRYPOINT ["/usr/local/bin/docker_entrypoint.sh"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

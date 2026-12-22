@@ -1,0 +1,2 @@
+# Everything, plus tests and lint. Install with: pip install -r requirements-dev.txt
+-e .[embeddings,train,dev]

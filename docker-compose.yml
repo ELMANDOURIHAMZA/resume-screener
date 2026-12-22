@@ -1,18 +1,20 @@
-version: "3.9"
-
 services:
   api:
     build: .
+    image: resume-screener:2.0.0
+    pull_policy: build
     ports:
       - "8000:8000"
-    volumes:
-      - ./data/models:/app/data/models
     environment:
-      - PYTHONUNBUFFERED=1
+      RS_LOG_LEVEL: INFO
+      RS_CORS_ORIGINS: "*"
+    volumes:
+      # Serve the models produced by `python -m train` on the host without rebuilding.
+      - ./data/models:/app/data/models:ro
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import sys, urllib.request as u; u.urlopen('http://localhost:8000/api/v1/health'); print('ok')\" || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"]
       interval: 30s
-      timeout: 10s
+      timeout: 5s
+      start_period: 60s
       retries: 3
-      start_period: 15s
     restart: unless-stopped

@@ -1,0 +1,7 @@
+DATA ANALYST
+Summary: Analyst turning data into business insight for finance and operations teams.
+Skills: SQL, Python, pandas, Excel, Tableau, Power BI, statistics, data visualization, ETL, data warehouse.
+Experience:
+- Data Analyst, retail group (2020-2025): wrote SQL queries on the data warehouse, built Tableau dashboards for sales forecasting, automated reporting with Python and pandas.
+- Financial Analyst intern (2019): budgeting and variance analysis in Excel.
+Education: Master in Applied Statistics.

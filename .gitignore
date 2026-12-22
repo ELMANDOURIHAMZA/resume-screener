@@ -1,40 +1,36 @@
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
 .pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
 *.egg-info/
-dist/
 build/
-.eggs/
+dist/
 
 # Virtual environments
+.venv/
 venv/
 env/
-.venv/
 
-# Dataset (trop lourd pour git)
+# Data (Kaggle dataset, not redistributed: see docs/DATA.md)
 data/Resume.csv
+data/pdf/
+data/cache/
 *.csv
+!data/judgments/qrels.example.csv
 
-# Modèles entraînés (générés par train.py)
+# Trained models (produced by `python -m train`)
+data/models/*/
 data/models/*.joblib
-data/models/*.pkl
 
-# Cache dataset
-data/processed/*.json
-
-# Rapports générés
-reports/*.json
-
-# IDE
-.vscode/settings.json
+# IDE / OS
+.vscode/
 .idea/
-*.swp
-
-# OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Env vars
+# Secrets
 .env

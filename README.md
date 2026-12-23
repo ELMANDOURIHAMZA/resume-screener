@@ -85,9 +85,9 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 
 # 1. Données : télécharger Resume.csv (Kaggle) dans data/  -> voir docs/DATA.md
-# 2. Entraîner, évaluer, publier les modèles et le rapport (~45 min sur CPU, dont ~15 min d'embeddings la 1re fois)
+# 2. Entraîner, évaluer, publier les modèles et le rapport (durée mesurée dans docs/results.md)
 python -m train
-python -m train --fast --no-embeddings      # variante rapide (~3 min)
+python -m train --fast --no-embeddings      # variante rapide (sans embeddings ni modèle coûteux)
 
 # 3. Lancer l'API + l'interface
 python -m uvicorn app.main:app --reload   # "python -m" garantit le Python du .venv

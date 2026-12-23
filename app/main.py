@@ -8,12 +8,12 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from prometheus_client import Counter, make_asgi_app
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 
 from app import __version__
 from app.api.routes import router
@@ -98,7 +98,12 @@ def create_app(settings: Settings | None = None, service: ScreeningService | Non
         return error(request, 500, "internal_error", "unexpected server error; see server logs")
 
     app.include_router(router, prefix="/api/v1")
-    app.mount("/metrics", make_asgi_app())
+
+    @app.get("/metrics", include_in_schema=False)
+    @app.get("/metrics/", include_in_schema=False)
+    def metrics() -> Response:
+        return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
     if Path(FRONTEND_DIR / "index.html").is_file():
         app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
     return app

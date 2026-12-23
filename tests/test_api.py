@@ -123,10 +123,16 @@ def test_rank_files_with_nothing_readable(client):
 
 
 def test_metrics_and_frontend(client):
-    client.get("/api/v1/health")
-    metrics = client.get("/metrics/").text
-    assert "resume_screener_http_requests_total" in metrics
-    assert "resume_screener_operation_seconds" in metrics
+    rank_resp = client.post("/api/v1/rank", json={"job_description": JOB, "top_k": 3})
+    assert rank_resp.status_code == 200
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    assert "resume_screener_http_requests_total" in response.text
+    assert "resume_screener_operation_seconds" in response.text
+    trailing = client.get("/metrics/")
+    assert trailing.status_code == 200
+    assert "resume_screener_operation_seconds" in trailing.text
     assert "Resume Screening Assistant" in client.get("/").text
 
 
